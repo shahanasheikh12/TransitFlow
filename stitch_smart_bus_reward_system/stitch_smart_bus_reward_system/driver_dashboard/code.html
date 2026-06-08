@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-tertiary-fixed-variant": "#653e00",
+                      "surface-container-low": "#f3f4f5",
+                      "on-tertiary-fixed": "#2a1700",
+                      "surface-variant": "#e1e3e4",
+                      "on-secondary": "#ffffff",
+                      "on-surface-variant": "#43474e",
+                      "tertiary-fixed-dim": "#ffb95f",
+                      "outline": "#74777f",
+                      "secondary-fixed-dim": "#4edea3",
+                      "on-secondary-fixed-variant": "#005236",
+                      "surface-tint": "#455f88",
+                      "primary-fixed-dim": "#adc7f7",
+                      "surface-container-lowest": "#ffffff",
+                      "surface-dim": "#d9dadb",
+                      "primary-fixed": "#d6e3ff",
+                      "on-error-container": "#93000a",
+                      "primary": "#002045",
+                      "surface-container-high": "#e7e8e9",
+                      "inverse-surface": "#2e3132",
+                      "tertiary-fixed": "#ffddb8",
+                      "on-primary-fixed": "#001b3c",
+                      "tertiary": "#311c00",
+                      "on-surface": "#191c1d",
+                      "on-tertiary": "#ffffff",
+                      "surface": "#f8f9fa",
+                      "on-primary-fixed-variant": "#2d476f",
+                      "primary-container": "#1a365d",
+                      "secondary-fixed": "#6ffbbe",
+                      "on-error": "#ffffff",
+                      "on-secondary-fixed": "#002113",
+                      "secondary-container": "#6cf8bb",
+                      "surface-container": "#edeeef",
+                      "secondary": "#006c49",
+                      "on-background": "#191c1d",
+                      "on-secondary-container": "#00714d",
+                      "on-tertiary-container": "#dd8d00",
+                      "surface-container-highest": "#e1e3e4",
+                      "error-container": "#ffdad6",
+                      "outline-variant": "#c4c6cf",
+                      "surface-bright": "#f8f9fa",
+                      "background": "#f8f9fa",
+                      "error": "#ba1a1a",
+                      "on-primary": "#ffffff",
+                      "tertiary-container": "#4e2f00",
+                      "inverse-on-surface": "#f0f1f2",
+                      "inverse-primary": "#adc7f7",
+                      "on-primary-container": "#86a0cd"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-mobile": "16px",
+                      "lg": "24px",
+                      "md": "16px",
+                      "sm": "8px",
+                      "xs": "4px",
+                      "margin-desktop": "32px",
+                      "xl": "40px",
+                      "gutter": "16px",
+                      "base": "4px"
+              },
+              "fontFamily": {
+                      "body-lg": ["Inter"],
+                      "label-sm": ["Inter"],
+                      "headline-sm": ["Inter"],
+                      "body-md": ["Inter"],
+                      "label-md": ["Inter"],
+                      "display-lg": ["Inter"],
+                      "headline-md": ["Inter"],
+                      "display-lg-mobile": ["Inter"]
+              },
+              "fontSize": {
+                      "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                      "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                      "headline-sm": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                      "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                      "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                      "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                      "display-lg-mobile": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+              }
+            },
+          },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: minmax(100px, auto);
+            gap: 16px;
+        }
+        @media (max-width: 768px) {
+            .bento-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .chart-bar {
+            transition: height 1s ease-out;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface font-body-md text-on-surface">
+<!-- Top App Bar -->
+<header class="bg-surface dark:bg-background text-primary dark:text-primary-fixed w-full top-0 sticky border-b border-outline-variant dark:border-outline z-40">
+<div class="flex justify-between items-center px-margin-mobile py-sm w-full max-w-7xl mx-auto">
+<div class="flex items-center gap-sm cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined text-headline-md" data-icon="directions_bus">directions_bus</span>
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed">TransitFlow</h1>
+</div>
+<div class="flex items-center gap-md">
+<div class="hidden md:flex gap-lg">
+<button class="font-label-md text-primary dark:text-primary-fixed hover:bg-surface-container-high transition-colors px-md py-xs rounded-full">Routes</button>
+<button class="font-label-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high transition-colors px-md py-xs rounded-full">Live Map</button>
+<button class="font-label-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high transition-colors px-md py-xs rounded-full">Rewards</button>
+</div>
+<div class="h-10 w-10 rounded-full overflow-hidden border border-outline-variant bg-surface-container">
+<img alt="Michael Scott" class="w-full h-full object-cover" data-alt="A professional headshot of a middle-aged man with a friendly, confident expression, Michael Scott. He is dressed in a smart navy blue uniform suitable for a transit professional. The lighting is soft and corporate, with a clean, light-colored architectural background that maintains a modern, professional atmosphere consistent with a high-utility transit application." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCuTT0NJKZqcpa5JSbQ3OpvXBz8oh3menACYOo_wi-LKzSGJxRWBpOXAMoF_IIJ2boN1k0OWbcsgwz0-Iqr-bCaAMuC0WVj5lAdYJV7gZvDRHqYZzjFNrVYMskRWOkkk7htoOTyddpX9wkK6fQQI69xejAIrE85EsTfi3l8G1bHBfn3JiLrDoK6cT9ylaC-27YFCrJX3El0eV8uNSzniO_RLD195NJVpGK7AE7vN_MbwYtqisFCSL29WfNaGubmWGaeZnAgUGCUnHg"/>
+</div>
+</div>
+</div>
+</header>
+<main class="max-w-7xl mx-auto px-margin-mobile py-lg pb-32">
+<!-- Hero Identity Section -->
+<section class="mb-xl">
+<h2 class="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-primary mb-xs">Welcome, Michael Scott</h2>
+<p class="text-on-surface-variant font-body-lg">Ready for your shift? You have 1 scheduled trip today.</p>
+</section>
+<!-- Dashboard Grid -->
+<div class="bento-grid">
+<!-- Credit Balance Card -->
+<div class="col-span-1 md:col-span-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-lg flex flex-col justify-between hover:shadow-sm transition-shadow">
+<div>
+<span class="material-symbols-outlined text-secondary" data-icon="payments">payments</span>
+<h3 class="font-label-md text-on-surface-variant mt-sm">Driver Credits</h3>
+</div>
+<div class="mt-lg">
+<span class="font-headline-md text-headline-md font-bold text-primary">1,250</span>
+<span class="font-label-sm text-secondary block">pts earned this month</span>
+</div>
+<div class="mt-md bg-surface-container-low h-2 w-full rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 75%"></div>
+</div>
+<p class="font-label-sm text-on-surface-variant mt-xs">Next reward at 1,500 pts</p>
+</div>
+<!-- Next Trip Main Card -->
+<div class="col-span-1 md:col-span-3 bg-primary text-on-primary rounded-xl p-lg flex flex-col md:flex-row gap-lg relative overflow-hidden">
+<div class="flex-1 z-10">
+<span class="inline-block bg-secondary text-on-secondary px-sm py-xs rounded font-label-sm mb-md">ACTIVE NEXT</span>
+<h3 class="font-headline-md text-headline-md mb-xs">Your Next Trip: Route 42B</h3>
+<div class="flex items-start gap-md mt-md">
+<div class="flex flex-col items-center gap-xs">
+<span class="material-symbols-outlined text-sm" data-icon="radio_button_checked">radio_button_checked</span>
+<div class="w-px h-8 bg-on-primary/30"></div>
+<span class="material-symbols-outlined text-sm" data-icon="location_on">location_on</span>
+</div>
+<div class="flex flex-col gap-lg">
+<div>
+<p class="font-label-sm opacity-80 uppercase tracking-wider">Departure</p>
+<p class="font-body-lg font-semibold">08:30 AM — Central Station</p>
+</div>
+<div>
+<p class="font-label-sm opacity-80 uppercase tracking-wider">Destination</p>
+<p class="font-body-lg font-semibold">North Harbor Terminal</p>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-col justify-end gap-md z-10">
+<div class="bg-on-primary/10 backdrop-blur-md border border-on-primary/20 p-md rounded-lg">
+<p class="font-label-sm">Bus ID</p>
+<p class="font-body-md font-bold">FL-2024-XP</p>
+</div>
+<button class="bg-secondary-container text-on-secondary-container font-headline-sm py-md px-xl rounded-full hover:scale-105 transition-transform flex items-center justify-center gap-sm shadow-sm active:opacity-90">
+<span class="material-symbols-outlined" data-icon="play_arrow">play_arrow</span>
+                        Start Active Trip
+                    </button>
+</div>
+<!-- Abstract Map Pattern Background -->
+<div class="absolute right-0 top-0 w-1/2 h-full opacity-10 pointer-events-none">
+<img alt="Map overlay" class="w-full h-full object-cover grayscale" data-location="Scranton" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDc6ZsPfRmE4au9uIVRt-fYWMPfx9e_zOXIWfD0uzW58A9F-qBI8tvwABD57PNBjLN63Wmzeh0wus-WDZjPoQgbAjhD_HhTKcwgHNNWzQWTHGkmcoUD8NSYY79RPa4Eulsv0FYcsBvfORlmliuBdEAPRSMYDIe3Ou4xInqrpKv0vPTHbY8XuuQ6x_I_GLqnGn51i2tJmothsUKW-Wz35Sz6EQDzwpXf5czjpa7XMUEmd660wiZ4_JpHl4fP3cUxOgD8muvi3L5v6a0"/>
+</div>
+</div>
+<!-- Weekly Performance Graph -->
+<div class="col-span-1 md:col-span-2 bg-white border border-outline-variant rounded-xl p-lg">
+<div class="flex justify-between items-center mb-xl">
+<h3 class="font-headline-sm text-headline-sm text-primary">Weekly Performance</h3>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="more_vert">more_vert</span>
+</div>
+<div class="flex items-end justify-between h-40 gap-sm">
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="chart-bar w-full bg-surface-container-high rounded-t-lg" style="height: 60%"></div>
+<span class="font-label-sm text-on-surface-variant">Mon</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="chart-bar w-full bg-surface-container-high rounded-t-lg" style="height: 85%"></div>
+<span class="font-label-sm text-on-surface-variant">Tue</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="chart-bar w-full bg-secondary rounded-t-lg" style="height: 95%"></div>
+<span class="font-label-sm text-primary font-bold">Wed</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="chart-bar w-full bg-surface-container-high rounded-t-lg" style="height: 70%"></div>
+<span class="font-label-sm text-on-surface-variant">Thu</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="chart-bar w-full bg-surface-container-high rounded-t-lg" style="height: 45%"></div>
+<span class="font-label-sm text-on-surface-variant">Fri</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="chart-bar w-full bg-surface-container-high rounded-t-lg" style="height: 30%"></div>
+<span class="font-label-sm text-on-surface-variant">Sat</span>
+</div>
+</div>
+<div class="mt-lg pt-md border-t border-outline-variant flex justify-around">
+<div class="text-center">
+<p class="font-label-sm text-on-surface-variant">On-time %</p>
+<p class="font-body-md font-bold text-secondary">98.4%</p>
+</div>
+<div class="text-center">
+<p class="font-label-sm text-on-surface-variant">Safety Score</p>
+<p class="font-body-md font-bold text-secondary">A+</p>
+</div>
+</div>
+</div>
+<!-- Route Summary List -->
+<div class="col-span-1 md:col-span-2 bg-surface-container-low rounded-xl p-lg">
+<h3 class="font-headline-sm text-headline-sm text-primary mb-md">Shift Overview</h3>
+<div class="space-y-md">
+<div class="flex items-center gap-md p-md bg-white rounded-lg border border-outline-variant">
+<div class="bg-primary-fixed-dim text-primary w-10 h-10 flex items-center justify-center rounded-lg">
+<span class="material-symbols-outlined" data-icon="route">route</span>
+</div>
+<div class="flex-1">
+<p class="font-label-md font-bold text-primary">42B Express</p>
+<p class="font-label-sm text-on-surface-variant">08:30 AM - 10:15 AM</p>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="chevron_right">chevron_right</span>
+</div>
+<div class="flex items-center gap-md p-md bg-white rounded-lg border border-outline-variant opacity-60">
+<div class="bg-surface-variant text-on-surface-variant w-10 h-10 flex items-center justify-center rounded-lg">
+<span class="material-symbols-outlined" data-icon="route">route</span>
+</div>
+<div class="flex-1">
+<p class="font-label-md font-bold text-primary">15 Local</p>
+<p class="font-label-sm text-on-surface-variant">11:00 AM - 12:45 PM</p>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="lock">lock</span>
+</div>
+<div class="flex items-center gap-md p-md bg-white rounded-lg border border-outline-variant opacity-60">
+<div class="bg-surface-variant text-on-surface-variant w-10 h-10 flex items-center justify-center rounded-lg">
+<span class="material-symbols-outlined" data-icon="restaurant">restaurant</span>
+</div>
+<div class="flex-1">
+<p class="font-label-md font-bold text-primary">Scheduled Break</p>
+<p class="font-label-sm text-on-surface-variant">12:45 PM - 01:45 PM</p>
+</div>
+<span class="material-symbols-outlined text-outline" data-icon="schedule">schedule</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Navigation Shells -->
+<!-- Mobile Bottom Nav -->
+<nav class="md:hidden bg-surface dark:bg-background fixed bottom-0 w-full z-50 border-t border-outline-variant dark:border-outline shadow-sm flex justify-around items-center h-16 w-full px-md">
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline hover:bg-surface-container-low dark:hover:bg-surface-container-lowest scale-95 transition-transform duration-150 p-2">
+<span class="material-symbols-outlined" data-icon="route">route</span>
+<span class="font-label-sm">Routes</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline hover:bg-surface-container-low dark:hover:bg-surface-container-lowest scale-95 transition-transform duration-150 p-2">
+<span class="material-symbols-outlined" data-icon="explore">explore</span>
+<span class="font-label-sm">Live Map</span>
+</div>
+<div class="flex flex-col items-center justify-center text-on-surface-variant dark:text-outline hover:bg-surface-container-low dark:hover:bg-surface-container-lowest scale-95 transition-transform duration-150 p-2">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-sm">Rewards</span>
+</div>
+<div class="flex flex-col items-center justify-center text-primary dark:text-secondary-fixed-dim font-semibold hover:bg-surface-container-low dark:hover:bg-surface-container-lowest scale-95 transition-transform duration-150 p-2">
+<span class="material-symbols-outlined" data-icon="account_circle" style="font-variation-settings: 'FILL' 1;">account_circle</span>
+<span class="font-label-sm">Profile</span>
+</div>
+</nav>
+<!-- Desktop Sidebar (Navigation Drawer) -->
+<aside class="hidden lg:flex flex-col h-full w-72 fixed left-0 top-0 bg-surface-container dark:bg-surface-container-low border-r border-outline-variant shadow-md py-lg z-50 transform -translate-x-full transition-transform" id="sideDrawer">
+<div class="px-md mb-xl flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-headline-sm" data-icon="directions_bus">directions_bus</span>
+<span class="text-headline-sm font-headline-sm text-primary">TransitFlow</span>
+</div>
+<div class="flex flex-col p-4 space-y-2">
+<div class="flex items-center gap-md p-4 text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors cursor-pointer">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-body-md">Fleet Overview</span>
+</div>
+<div class="flex items-center gap-md p-4 text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors cursor-pointer">
+<span class="material-symbols-outlined" data-icon="leaderboard">leaderboard</span>
+<span class="font-body-md">Driver Rankings</span>
+</div>
+<div class="flex items-center gap-md p-4 bg-secondary-container text-on-secondary-container rounded-full mx-2 transition-colors cursor-pointer">
+<span class="material-symbols-outlined" data-icon="analytics" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<span class="font-body-md">Route Analytics</span>
+</div>
+<div class="flex items-center gap-md p-4 text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors cursor-pointer">
+<span class="material-symbols-outlined" data-icon="build">build</span>
+<span class="font-body-md">Maintenance</span>
+</div>
+<div class="flex items-center gap-md p-4 text-on-surface-variant hover:bg-surface-variant rounded-full mx-2 transition-colors cursor-pointer">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-body-md">Settings</span>
+</div>
+</div>
+<div class="mt-auto p-lg border-t border-outline-variant">
+<div class="flex items-center gap-md">
+<div class="h-10 w-10 rounded-full overflow-hidden">
+<img alt="Michael Scott" data-alt="A close-up, professional portrait of Michael Scott, a friendly transit driver in a crisp navy uniform. The image uses high-key, warm indoor lighting that highlights his dependable and encouraging persona. The background is a clean, modern fleet headquarters with subtle branding and glass partitions, maintaining a corporate and efficient visual style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBOb04MSIFZhYlygtN59y-bqk3M4nHyiA3erZaciXx8xUK0HPvllq8YPuG9rzvEMY69cG0ji2gLZCBCSbvdyCjXMm7-8r86lJX_jZEOwMixcGL29KjF_emL6bQ8mzQZL3aBkfo5zrsE1Kdf6CeKvbfs0yURgq-Mzk8TKHPP47EWeB6iGMN-5w0n_52qniJiQbPtMffIRdSdqhQTOexf4-Qg7wyZdPHCODFNSHhr2fnXFwuCYtpm5GInu9XosbNhoMLjoryJ0yTV-lQ"/>
+</div>
+<div>
+<p class="font-label-md font-bold text-primary">Michael Scott</p>
+<p class="font-label-sm text-on-surface-variant">Fleet Driver</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- FAB (Suppressed on profile/details/transactional as per rules, but showing here on Dashboard/Home as intent matches primary task: Start Trip) -->
+<!-- Note: Actually, the primary action is already in the main card. Will use FAB for 'Help/SOS' during active trip scenario if needed, but per prompt we will stick to core components. -->
+<script>
+        // Micro-interaction: Update progress bar animation
+        window.addEventListener('load', () => {
+            const bars = document.querySelectorAll('.chart-bar');
+            bars.forEach(bar => {
+                const finalHeight = bar.style.height;
+                bar.style.height = '0px';
+                setTimeout(() => {
+                    bar.style.height = finalHeight;
+                }, 200);
+            });
+        });
+
+        // Simple drawer toggle logic for testing (usually responsive)
+        function toggleDrawer() {
+            const drawer = document.getElementById('sideDrawer');
+            drawer.classList.toggle('-translate-x-full');
+        }
+    </script>
+</body></html>

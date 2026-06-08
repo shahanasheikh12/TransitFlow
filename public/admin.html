@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>TransitFlow - Fleet Command Center</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  
+  <!-- Leaflet Map Assets -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-container-low": "#f3f4f5",
+            "surface-variant": "#e1e3e4",
+            "on-surface-variant": "#43474e",
+            "outline": "#74777f",
+            "primary": "#002045",
+            "secondary": "#006c49",
+            "secondary-container": "#6cf8bb",
+            "on-secondary-container": "#00714d",
+            "surface-container": "#edeeef",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#f8f9fa",
+            "background": "#f8f9fa",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-error-container": "#93000a",
+            "outline-variant": "#c4c6cf"
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+    .status-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .5; }
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #c4c6cf; border-radius: 10px; }
+  </style>
+</head>
+<body class="flex min-h-screen">
+
+  <!-- Desktop Sidebar Navigation -->
+  <aside class="h-full w-72 fixed left-0 top-0 hidden md:flex flex-col py-6 bg-surface-container border-r border-outline-variant shadow-md z-40">
+    <div class="px-6 mb-8">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-3xl">directions_bus</span>
+        <span class="text-xl font-bold text-primary">TransitFlow</span>
+      </div>
+    </div>
+    <div class="flex flex-col h-full px-4 space-y-2">
+      <div class="mb-6 px-2">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+            AD
+          </div>
+          <div>
+            <p id="admin-name" class="font-bold text-primary">Transit Admin</p>
+            <p class="text-xs text-on-surface-variant">Global Controller</p>
+          </div>
+        </div>
+      </div>
+      
+      <nav class="space-y-1 flex-1">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 p-3 text-left bg-primary text-white rounded-xl transition-all">
+          <span class="material-symbols-outlined">dashboard</span>
+          <span class="font-medium text-sm">Fleet Overview</span>
+        </button>
+        <button onclick="switchTab('routes')" id="nav-routes" class="w-full flex items-center gap-3 p-3 text-left text-on-surface-variant hover:bg-surface-variant/50 rounded-xl transition-all">
+          <span class="material-symbols-outlined">route</span>
+          <span class="font-medium text-sm">Manage Routes</span>
+        </button>
+        <button onclick="switchTab('drivers')" id="nav-drivers" class="w-full flex items-center gap-3 p-3 text-left text-on-surface-variant hover:bg-surface-variant/50 rounded-xl transition-all">
+          <span class="material-symbols-outlined">badge</span>
+          <span class="font-medium text-sm">Manage Drivers</span>
+        </button>
+        <button onclick="switchTab('timetables')" id="nav-timetables" class="w-full flex items-center gap-3 p-3 text-left text-on-surface-variant hover:bg-surface-variant/50 rounded-xl transition-all">
+          <span class="material-symbols-outlined">calendar_month</span>
+          <span class="font-medium text-sm">Manage Timetables</span>
+        </button>
+        <button onclick="switchTab('reports')" id="nav-reports" class="w-full flex items-center gap-3 p-3 text-left text-on-surface-variant hover:bg-surface-variant/50 rounded-xl transition-all">
+          <span class="material-symbols-outlined">query_stats</span>
+          <span class="font-medium text-sm">System Reports</span>
+        </button>
+      </nav>
+
+      <div class="pt-4 border-t border-outline-variant">
+        <button onclick="handleLogout()" class="w-full flex items-center gap-3 p-3 text-left text-red-600 hover:bg-red-50 rounded-xl transition-all">
+          <span class="material-symbols-outlined">logout</span>
+          <span class="font-semibold text-sm">Logout</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Canvas -->
+  <main class="flex-1 md:ml-72 bg-slate-50 min-h-screen flex flex-col pb-16 md:pb-0">
+    <!-- Top App Bar -->
+    <header class="w-full sticky top-0 z-30 flex justify-between items-center px-6 md:px-8 py-4 bg-white border-b border-outline-variant">
+      <div class="flex items-center gap-2 md:hidden">
+        <span class="material-symbols-outlined text-primary text-3xl">directions_bus</span>
+        <h1 class="text-xl font-bold text-primary">TransitFlow</h1>
+      </div>
+      <h2 id="page-title" class="hidden md:block text-2xl font-bold text-primary">Fleet Command Center</h2>
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <p class="text-xs text-on-surface-variant">System Status</p>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 status-pulse"></span> Active
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Sections -->
+    <div class="p-6 md:p-8 space-y-6 flex-1 max-w-7xl w-full mx-auto">
+      
+      <!-- ========================================== -->
+      <!-- TAB 1: DASHBOARD OVERVIEW -->
+      <!-- ========================================== -->
+      <div id="tab-content-dashboard" class="space-y-6">
+        <!-- Bento Stats Grid -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-2xl border border-outline-variant flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex justify-between items-start">
+              <span class="text-sm font-semibold text-on-surface-variant">Active Buses</span>
+              <span class="material-symbols-outlined text-secondary text-2xl">directions_bus</span>
+            </div>
+            <div class="mt-4">
+              <p id="kpi-active" class="text-5xl font-bold text-primary">0</p>
+              <div class="flex items-center gap-1.5 mt-2">
+                <span class="w-2 h-2 rounded-full bg-secondary status-pulse"></span>
+                <span class="text-xs text-secondary font-semibold">Live Monitoring Active</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="bg-white p-6 rounded-2xl border border-outline-variant flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex justify-between items-start">
+              <span class="text-sm font-semibold text-on-surface-variant">Delayed Buses</span>
+              <span class="material-symbols-outlined text-error text-2xl">warning</span>
+            </div>
+            <div class="mt-4">
+              <p id="kpi-delayed" class="text-5xl font-bold text-error">0</p>
+              <span id="kpi-delayed-sub" class="text-xs text-on-surface-variant block mt-2">No active delays reported</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-outline-variant flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex justify-between items-start">
+              <span class="text-sm font-semibold text-on-surface-variant">Average Delay</span>
+              <span class="material-symbols-outlined text-primary text-2xl">schedule</span>
+            </div>
+            <div class="mt-4">
+              <p id="kpi-avg-delay" class="text-5xl font-bold text-primary">0<span class="text-lg ml-1 font-medium">min</span></p>
+              <span id="kpi-avg-delay-sub" class="text-xs text-secondary font-semibold block mt-2">Optimal fleet performance</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Map & Lists Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Live map -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-outline-variant overflow-hidden shadow-sm flex flex-col h-[520px]">
+            <div class="px-5 py-4 flex justify-between items-center border-b border-outline-variant bg-slate-50">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">map</span>
+                <h3 class="font-bold text-primary text-base">Live Fleet Map</h3>
+              </div>
+              <div class="text-xs text-on-surface-variant">Updates automatically every 5s</div>
+            </div>
+            <div class="flex-grow relative bg-slate-100" id="map" style="height: 100%; z-index: 10;">
+              <!-- Leaflet Map Container -->
+            </div>
+          </div>
+
+          <!-- Sidebars -->
+          <div class="lg:col-span-4 flex flex-col gap-6">
+            <!-- Recent Delay Events -->
+            <div class="bg-white rounded-2xl border border-outline-variant shadow-sm flex flex-col h-[248px]">
+              <div class="px-5 py-4 border-b border-outline-variant flex justify-between items-center">
+                <h3 class="font-bold text-primary text-base">Recent Delay Deductions</h3>
+                <span class="material-symbols-outlined text-error">warning</span>
+              </div>
+              <div id="delay-list" class="flex-grow overflow-y-auto custom-scrollbar p-3 space-y-2">
+                <div class="text-center text-xs text-on-surface-variant py-8">No delays logged recently.</div>
+              </div>
+            </div>
+
+            <!-- Driver Rankings -->
+            <div class="bg-white rounded-2xl border border-outline-variant shadow-sm flex flex-col h-[248px]">
+              <div class="px-5 py-4 border-b border-outline-variant flex justify-between items-center">
+                <h3 class="font-bold text-primary text-base">Top Driver Rankings</h3>
+                <span class="text-xs font-bold text-secondary uppercase tracking-wide">Credits</span>
+              </div>
+              <div id="leaderboard-list" class="flex-grow overflow-y-auto custom-scrollbar p-3 space-y-2">
+                <!-- Seeding list -->
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: MANAGE ROUTES -->
+      <!-- ========================================== -->
+      <div id="tab-content-routes" class="hidden space-y-6">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xl font-bold text-primary">Routes Registry</h3>
+          <button onclick="openRouteModal()" class="bg-primary hover:bg-slate-900 text-white font-semibold px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-lg">add</span> Create Route
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-outline-variant text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                <th class="px-6 py-4">ID</th>
+                <th class="px-6 py-4">Route Name</th>
+                <th class="px-6 py-4">Start Location</th>
+                <th class="px-6 py-4">End Location</th>
+                <th class="px-6 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="routes-table-body" class="divide-y divide-slate-100 text-sm text-on-surface">
+              <!-- Dynamically Loaded -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: MANAGE DRIVERS -->
+      <!-- ========================================== -->
+      <div id="tab-content-drivers" class="hidden space-y-6">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xl font-bold text-primary">Drivers Directory</h3>
+          <button onclick="openDriverModal()" class="bg-primary hover:bg-slate-900 text-white font-semibold px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-lg">add_card</span> Add New Driver
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-outline-variant text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                <th class="px-6 py-4">ID</th>
+                <th class="px-6 py-4">Driver Name</th>
+                <th class="px-6 py-4">Phone Number</th>
+                <th class="px-6 py-4">Assigned Route</th>
+                <th class="px-6 py-4">Credit Balance</th>
+                <th class="px-6 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="drivers-table-body" class="divide-y divide-slate-100 text-sm text-on-surface">
+              <!-- Dynamically Loaded -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 4: MANAGE TIMETABLES -->
+      <!-- ========================================== -->
+      <div id="tab-content-timetables" class="hidden space-y-6">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xl font-bold text-primary">Schedules & Timetables</h3>
+          <button onclick="openTimetableModal()" class="bg-primary hover:bg-slate-900 text-white font-semibold px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-lg">more_time</span> Add Schedule
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-outline-variant shadow-sm overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-outline-variant text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                <th class="px-6 py-4">ID</th>
+                <th class="px-6 py-4">Route Name</th>
+                <th class="px-6 py-4">Departure</th>
+                <th class="px-6 py-4">Arrival</th>
+                <th class="px-6 py-4">Stops / Checkpoints</th>
+                <th class="px-6 py-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="timetables-table-body" class="divide-y divide-slate-100 text-sm text-on-surface">
+              <!-- Dynamically Loaded -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 5: REPORTS & STATISTICS -->
+      <!-- ========================================== -->
+      <div id="tab-content-reports" class="hidden space-y-6">
+        <h3 class="text-xl font-bold text-primary">Operational Performance Analytics</h3>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Driver Performance Cards -->
+          <div class="bg-white p-5 rounded-2xl border border-outline-variant shadow-sm space-y-4">
+            <h4 class="font-bold text-primary text-base flex justify-between">
+              <span>Driver Performance Adherence</span>
+              <span class="text-xs text-on-surface-variant font-medium">Credits vs On-Time rate</span>
+            </h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-outline-variant font-bold text-on-surface-variant bg-slate-50">
+                    <th class="p-2">Driver</th>
+                    <th class="p-2">Total Credits</th>
+                    <th class="p-2">Punctuality Score</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-driver-table" class="divide-y divide-slate-100">
+                  <!-- JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Route Efficiency Cards -->
+          <div class="bg-white p-5 rounded-2xl border border-outline-variant shadow-sm space-y-4">
+            <h4 class="font-bold text-primary text-base flex justify-between">
+              <span>Route Traffic Efficiency</span>
+              <span class="text-xs text-on-surface-variant font-medium">Average delays per route</span>
+            </h4>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-outline-variant font-bold text-on-surface-variant bg-slate-50">
+                    <th class="p-2">Route</th>
+                    <th class="p-2">Active Buses</th>
+                    <th class="p-2">Avg Delay (mins)</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-route-table" class="divide-y divide-slate-100">
+                  <!-- JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Transaction History Logs -->
+        <div class="bg-white p-6 rounded-2xl border border-outline-variant shadow-sm space-y-4">
+          <h4 class="font-bold text-primary text-base">Credit History / Reward Log Ledger</h4>
+          <div class="overflow-x-auto max-h-[300px] overflow-y-auto custom-scrollbar">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="sticky top-0 bg-slate-50">
+                <tr class="border-b border-outline-variant font-bold text-on-surface-variant">
+                  <th class="p-3">Timestamp</th>
+                  <th class="p-3">Driver</th>
+                  <th class="p-3">Points</th>
+                  <th class="p-3">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="reports-history-table" class="divide-y divide-slate-100 text-on-surface">
+                <!-- JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Mobile Bottom Navigation Shell -->
+    <nav class="md:hidden fixed bottom-0 w-full z-50 bg-white border-t border-outline-variant shadow-lg flex justify-around items-center h-16">
+      <button onclick="switchTab('dashboard')" id="mobile-nav-dashboard" class="flex flex-col items-center justify-center text-primary font-semibold">
+        <span class="material-symbols-outlined">dashboard</span>
+        <span class="text-[10px]">Fleet</span>
+      </button>
+      <button onclick="switchTab('routes')" id="mobile-nav-routes" class="flex flex-col items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined">route</span>
+        <span class="text-[10px]">Routes</span>
+      </button>
+      <button onclick="switchTab('drivers')" id="mobile-nav-drivers" class="flex flex-col items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined">badge</span>
+        <span class="text-[10px]">Drivers</span>
+      </button>
+      <button onclick="switchTab('timetables')" id="mobile-nav-timetables" class="flex flex-col items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined">calendar_month</span>
+        <span class="text-[10px]">Schedules</span>
+      </button>
+      <button onclick="switchTab('reports')" id="mobile-nav-reports" class="flex flex-col items-center justify-center text-on-surface-variant">
+        <span class="material-symbols-outlined">query_stats</span>
+        <span class="text-[10px]">Reports</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- MODALS -->
+  <!-- ========================================== -->
+
+  <!-- Route Modal -->
+  <div id="route-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-outline-variant shadow-2xl p-6 space-y-4">
+      <h3 id="route-modal-title" class="text-lg font-bold text-primary">Create New Route</h3>
+      <form onsubmit="saveRoute(event)" class="space-y-4">
+        <input type="hidden" id="route-id">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Route Name</label>
+          <input type="text" id="route-name" required placeholder="e.g. 42B Express" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Start Location</label>
+          <input type="text" id="route-start" required placeholder="e.g. Central Station" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">End Location</label>
+          <input type="text" id="route-end" required placeholder="e.g. North Harbor Terminal" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeRouteModal()" class="px-4 py-2 border border-outline-variant text-on-surface-variant font-semibold rounded-xl text-sm">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-primary hover:bg-slate-900 text-white font-semibold rounded-xl text-sm">Save Route</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Driver Modal -->
+  <div id="driver-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-outline-variant shadow-2xl p-6 space-y-4">
+      <h3 id="driver-modal-title" class="text-lg font-bold text-primary">Add Driver</h3>
+      <form onsubmit="saveDriver(event)" class="space-y-4">
+        <input type="hidden" id="driver-id">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Driver Name</label>
+          <input type="text" id="driver-name" required placeholder="e.g. Michael Scott" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Phone Number</label>
+          <input type="text" id="driver-phone" required placeholder="e.g. 123-456-7890" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="space-y-1">
+          <label id="driver-pass-label" class="block text-xs font-semibold uppercase text-on-surface-variant">Password</label>
+          <input type="password" id="driver-password" placeholder="Leave blank to keep same (on edit)" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Assigned Route</label>
+          <select id="driver-route" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+            <!-- Dynamic Routes Dropdown -->
+          </select>
+        </div>
+        <div class="space-y-1" id="driver-credits-container">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Credits Balance</label>
+          <input type="number" id="driver-credits" value="0" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeDriverModal()" class="px-4 py-2 border border-outline-variant text-on-surface-variant font-semibold rounded-xl text-sm">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-primary hover:bg-slate-900 text-white font-semibold rounded-xl text-sm">Save Driver</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Timetable Modal -->
+  <div id="timetable-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-outline-variant shadow-2xl p-6 space-y-4">
+      <h3 id="timetable-modal-title" class="text-lg font-bold text-primary">Create Timetable Schedule</h3>
+      <form onsubmit="saveTimetable(event)" class="space-y-4">
+        <input type="hidden" id="timetable-id">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Route</label>
+          <select id="timetable-route" required class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+            <!-- Dynamic Routes Dropdown -->
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold uppercase text-on-surface-variant">Departure Time</label>
+            <input type="text" id="timetable-dep" required placeholder="e.g. 08:30" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+          </div>
+          <div class="space-y-1">
+            <label class="block text-xs font-semibold uppercase text-on-surface-variant">Arrival Time</label>
+            <input type="text" id="timetable-arr" required placeholder="e.g. 10:15" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary">
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold uppercase text-on-surface-variant">Checkpoints / Stops (Comma separated list)</label>
+          <textarea id="timetable-stops" required rows="3" placeholder="e.g. Central Station, Park Avenue, Madison Sq. Garden, North Harbor Terminal" class="w-full px-3 py-2 border border-outline-variant rounded-xl focus:outline-none focus:border-primary text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeTimetableModal()" class="px-4 py-2 border border-outline-variant text-on-surface-variant font-semibold rounded-xl text-sm">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-primary hover:bg-slate-900 text-white font-semibold rounded-xl text-sm">Save Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Dashboard Client Logic -->
+  <script>
+    let currentTab = 'dashboard';
+    let map = null;
+    let markersGroup = null;
+    let routePolylines = [];
+    
+    // Shared coordinates for stops/checkpoints (New York/Manhattan area)
+    const STOPS_COORDINATES = {
+      "Central Station": [40.7580, -73.9855],
+      "Park Avenue": [40.7527, -73.9772],
+      "Madison Sq. Garden": [40.7505, -73.9934],
+      "North Harbor Terminal": [40.7678, -73.9980],
+      "South Station": [40.7061, -74.0092],
+      "Main Street": [40.7118, -74.0011],
+      "Shopping Center": [40.7233, -73.9982],
+      "East Side Hub": [40.7289, -73.9813],
+      "Westside Hub": [40.7484, -74.0048],
+      "Broad St": [40.7077, -74.0119]
+    };
+
+    // Check session
+    fetch('/api/session')
+      .then(res => res.json())
+      .then(data => {
+        if (!data.loggedIn || data.role !== 'admin') {
+          window.location.href = '/index.html';
+        } else {
+          document.getElementById('admin-name').innerText = data.user.username;
+          initDashboard();
+        }
+      });
+
+    function initDashboard() {
+      initMap();
+      loadStats();
+      loadRoutes();
+      loadDrivers();
+      loadTimetables();
+      loadReports();
+
+      // Poll stats and tracking data every 5 seconds
+      setInterval(() => {
+        if (currentTab === 'dashboard') {
+          loadStats();
+          updateLiveTrackingMap();
+        }
+      }, 5000);
+    }
+
+    // Initialize Map
+    function initMap() {
+      // Create Leaflet map
+      map = L.map('map').setView([40.7380, -73.9900], 13);
+      
+      // Load OpenStreetMap Tiles
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      markersGroup = L.layerGroup().addTo(map);
+      
+      // Draw static checkpoints on map
+      Object.keys(STOPS_COORDINATES).forEach(name => {
+        const coords = STOPS_COORDINATES[name];
+        L.circleMarker(coords, {
+          radius: 5,
+          color: '#002045',
+          fillColor: '#ffffff',
+          fillOpacity: 1,
+          weight: 2
+        }).addTo(map).bindTooltip(name, { permanent: false, direction: 'top' });
+      });
+
+      updateLiveTrackingMap();
+    }
+
+    // Refresh live positions on the map
+    function updateLiveTrackingMap() {
+      fetch('/api/tracking/active')
+        .then(res => res.json())
+        .then(buses => {
+          markersGroup.clearLayers();
+          
+          // Clear old route lines
+          routePolylines.forEach(l => map.removeLayer(l));
+          routePolylines = [];
+
+          buses.forEach(bus => {
+            const isDelayed = bus.status === 'DELAYED';
+            const color = isDelayed ? '#ba1a1a' : '#006c49';
+            
+            // Draw a marker for the active bus
+            const busMarker = L.circleMarker([bus.latitude, bus.longitude], {
+              radius: 9,
+              color: color,
+              fillColor: color,
+              fillOpacity: 0.8,
+              weight: 3
+            }).addTo(markersGroup);
+
+            // Pulse effect: simulate a ring
+            L.circle([bus.latitude, bus.longitude], {
+              radius: 150,
+              color: color,
+              fillOpacity: 0.15,
+              weight: 1
+            }).addTo(markersGroup);
+
+            const tooltipHtml = `
+              <div class="p-1">
+                <p class="font-bold text-primary text-xs">${bus.route_name}</p>
+                <p class="text-[10px] text-slate-600">Driver: <strong>${bus.driver_name}</strong></p>
+                <p class="text-[10px] text-slate-600">Current Checkpoint: <strong>${bus.stops[bus.current_stop_index] || 'N/A'}</strong></p>
+                <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${isDelayed ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}">
+                  ${isDelayed ? `DELAYED (+${bus.delay_minutes}m)` : 'ON TIME'}
+                </span>
+              </div>
+            `;
+            busMarker.bindTooltip(tooltipHtml, { permanent: true, direction: 'top', className: 'rounded-lg border shadow-sm' });
+
+            // Draw route lines connecting stops
+            const stopsCoords = bus.stops.map(stopName => STOPS_COORDINATES[stopName]).filter(c => !!c);
+            if (stopsCoords.length > 1) {
+              const polyline = L.polyline(stopsCoords, {
+                color: '#002045',
+                weight: 3,
+                opacity: 0.35,
+                dashArray: '5, 10'
+              }).addTo(map);
+              routePolylines.push(polyline);
+            }
+          });
+        })
+        .catch(err => console.error('Map update error:', err));
+    }
+
+    // Switch between dashboard panels/tabs
+    function switchTab(tab) {
+      currentTab = tab;
+      
+      // Update sidebar styling
+      const tabs = ['dashboard', 'routes', 'drivers', 'timetables', 'reports'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        const mobileBtn = document.getElementById(`mobile-nav-${t}`);
+        
+        if (t === tab) {
+          btn.className = "w-full flex items-center gap-3 p-3 text-left bg-primary text-white rounded-xl transition-all";
+          if (mobileBtn) mobileBtn.className = "flex flex-col items-center justify-center text-primary font-semibold";
+          document.getElementById(`tab-content-${t}`).classList.remove('hidden');
+        } else {
+          btn.className = "w-full flex items-center gap-3 p-3 text-left text-on-surface-variant hover:bg-surface-variant/50 rounded-xl transition-all";
+          if (mobileBtn) mobileBtn.className = "flex flex-col items-center justify-center text-on-surface-variant";
+          document.getElementById(`tab-content-${t}`).classList.add('hidden');
+        }
+      });
+
+      // Update title bar
+      const titles = {
+        'dashboard': 'Fleet Command Center',
+        'routes': 'Manage Bus Routes',
+        'drivers': 'Manage Fleet Drivers',
+        'timetables': 'Timetable Scheduler',
+        'reports': 'System Performance Reports'
+      };
+      document.getElementById('page-title').innerText = titles[tab];
+
+      // Refresh loaded data
+      if (tab === 'dashboard') { loadStats(); updateLiveTrackingMap(); if(map) setTimeout(() => map.invalidateSize(), 200); }
+      else if (tab === 'routes') loadRoutes();
+      else if (tab === 'drivers') loadDrivers();
+      else if (tab === 'timetables') loadTimetables();
+      else if (tab === 'reports') loadReports();
+    }
+
+    // Load Overview Stats & leaderboards
+    function loadStats() {
+      fetch('/api/reports/dashboard-stats')
+        .then(res => res.json())
+        .then(stats => {
+          document.getElementById('kpi-active').innerText = stats.activeBusesCount;
+          document.getElementById('kpi-delayed').innerText = stats.delayedBusesCount;
+          
+          if (stats.delayedBusesCount > 0) {
+            document.getElementById('kpi-delayed').className = "text-5xl font-bold text-error";
+            document.getElementById('kpi-delayed-sub').innerText = `Affecting ${stats.delayedBusesCount} active runs`;
+            document.getElementById('kpi-delayed-sub').className = "text-xs text-error font-semibold block mt-2";
+          } else {
+            document.getElementById('kpi-delayed').className = "text-5xl font-bold text-primary";
+            document.getElementById('kpi-delayed-sub').innerText = `No active delays reported`;
+            document.getElementById('kpi-delayed-sub').className = "text-xs text-on-surface-variant block mt-2";
+          }
+
+          document.getElementById('kpi-avg-delay').innerHTML = `${stats.averageDelay}<span class="text-lg ml-1 font-medium">min</span>`;
+          
+          if (stats.averageDelay > 10) {
+            document.getElementById('kpi-avg-delay').className = "text-5xl font-bold text-error";
+            document.getElementById('kpi-avg-delay-sub').innerText = "Above target service delay";
+            document.getElementById('kpi-avg-delay-sub').className = "text-xs text-error font-semibold block mt-2";
+          } else {
+            document.getElementById('kpi-avg-delay').className = "text-5xl font-bold text-primary";
+            document.getElementById('kpi-avg-delay-sub').innerText = "Optimal fleet performance";
+            document.getElementById('kpi-avg-delay-sub').className = "text-xs text-secondary font-semibold block mt-2";
+          }
+
+          // Render Leaderboard
+          const leaderboardList = document.getElementById('leaderboard-list');
+          leaderboardList.innerHTML = '';
+          if (stats.driverRankings.length === 0) {
+            leaderboardList.innerHTML = `<div class="text-center text-xs text-on-surface-variant py-8">No driver data.</div>`;
+          } else {
+            stats.driverRankings.forEach((driver, idx) => {
+              const borderCol = idx === 0 ? 'border-secondary/20 bg-secondary/5' : 'border-slate-100 hover:bg-slate-50';
+              const textCol = idx === 0 ? 'text-secondary font-bold' : 'text-primary';
+              leaderboardList.innerHTML += `
+                <div class="flex items-center justify-between p-2.5 bg-white border ${borderCol} rounded-xl shadow-xs transition-colors">
+                  <div class="flex items-center gap-3">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${idx === 0 ? 'bg-secondary text-white' : 'bg-slate-200 text-slate-700'}">${idx + 1}</span>
+                    <span class="text-sm font-semibold text-primary">${driver.name}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-sm font-bold ${textCol}">${driver.credits}</span>
+                    <span class="text-[9px] text-on-surface-variant block uppercase tracking-wide">credits</span>
+                  </div>
+                </div>
+              `;
+            });
+          }
+
+          // Render Delays
+          const delayList = document.getElementById('delay-list');
+          delayList.innerHTML = '';
+          if (stats.recentDelays.length === 0) {
+            delayList.innerHTML = `<div class="text-center text-xs text-on-surface-variant py-8">No delay logs recorded recently.</div>`;
+          } else {
+            stats.recentDelays.forEach(log => {
+              const date = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              delayList.innerHTML += `
+                <div class="flex items-center justify-between p-2 hover:bg-red-50/50 rounded-lg transition-colors border border-transparent hover:border-red-100">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center text-error font-bold text-xs">
+                      ${log.points}
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold text-primary">${log.driver_name}</p>
+                      <p class="text-[10px] text-on-surface-variant">${log.reason}</p>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-semibold text-on-surface-variant">${date}</span>
+                </div>
+              `;
+            });
+          }
+        });
+    }
+
+    // ==========================================
+    // ROUTE CRUD OPERATIONS
+    // ==========================================
+    function loadRoutes() {
+      fetch('/api/routes')
+        .then(res => res.json())
+        .then(routes => {
+          // Render Routes Table
+          const tableBody = document.getElementById('routes-table-body');
+          tableBody.innerHTML = '';
+          routes.forEach(route => {
+            tableBody.innerHTML += `
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 font-semibold text-xs text-slate-500">#${route.id}</td>
+                <td class="px-6 py-4 font-bold text-primary">${route.route_name}</td>
+                <td class="px-6 py-4 text-on-surface-variant"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span>${route.start_location}</span></td>
+                <td class="px-6 py-4 text-on-surface-variant"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-primary"></span>${route.end_location}</span></td>
+                <td class="px-6 py-4 text-right space-x-2">
+                  <button onclick="editRoute(${route.id}, '${route.route_name}', '${route.start_location}', '${route.end_location}')" class="text-primary hover:text-slate-900 text-xs font-bold">Edit</button>
+                  <button onclick="deleteRoute(${route.id})" class="text-red-600 hover:text-red-800 text-xs font-bold">Delete</button>
+                </td>
+              </tr>
+            `;
+          });
+
+          // Also update route dropdowns in forms
+          const routeSelects = ['driver-route', 'timetable-route'];
+          routeSelects.forEach(selId => {
+            const select = document.getElementById(selId);
+            if (select) {
+              const defaultText = selId === 'driver-route' ? 'Unassigned / Standby' : '-- Select Route --';
+              select.innerHTML = `<option value="">${defaultText}</option>`;
+              routes.forEach(route => {
+                select.innerHTML += `<option value="${route.id}">${route.route_name}</option>`;
+              });
+            }
+          });
+        });
+    }
+
+    function openRouteModal() {
+      document.getElementById('route-modal-title').innerText = "Create New Route";
+      document.getElementById('route-id').value = "";
+      document.getElementById('route-name').value = "";
+      document.getElementById('route-start').value = "";
+      document.getElementById('route-end').value = "";
+      document.getElementById('route-modal').classList.remove('hidden');
+    }
+    function closeRouteModal() {
+      document.getElementById('route-modal').classList.add('hidden');
+    }
+    function editRoute(id, name, start, end) {
+      document.getElementById('route-modal-title').innerText = "Edit Route Details";
+      document.getElementById('route-id').value = id;
+      document.getElementById('route-name').value = name;
+      document.getElementById('route-start').value = start;
+      document.getElementById('route-end').value = end;
+      document.getElementById('route-modal').classList.remove('hidden');
+    }
+    function saveRoute(event) {
+      event.preventDefault();
+      const id = document.getElementById('route-id').value;
+      const route_name = document.getElementById('route-name').value;
+      const start_location = document.getElementById('route-start').value;
+      const end_location = document.getElementById('route-end').value;
+
+      const url = id ? `/api/routes/${id}` : '/api/routes';
+      const method = id ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ route_name, start_location, end_location })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to save route');
+        closeRouteModal();
+        loadRoutes();
+      })
+      .catch(err => alert(err.message));
+    }
+    function deleteRoute(id) {
+      if (confirm('Are you sure you want to delete this route? Schedules and unassigned drivers will be affected.')) {
+        fetch(`/api/routes/${id}`, { method: 'DELETE' })
+          .then(res => {
+            loadRoutes();
+          });
+      }
+    }
+
+    // ==========================================
+    // DRIVER CRUD OPERATIONS
+    // ==========================================
+    function loadDrivers() {
+      fetch('/api/drivers')
+        .then(res => res.json())
+        .then(drivers => {
+          const tableBody = document.getElementById('drivers-table-body');
+          tableBody.innerHTML = '';
+          drivers.forEach(driver => {
+            tableBody.innerHTML += `
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 font-semibold text-xs text-slate-500">#${driver.id}</td>
+                <td class="px-6 py-4 font-bold text-primary">${driver.name}</td>
+                <td class="px-6 py-4 text-on-surface-variant font-mono text-xs">${driver.phone}</td>
+                <td class="px-6 py-4">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${driver.route_name ? 'bg-indigo-50 text-indigo-800 border border-indigo-100' : 'bg-slate-100 text-slate-600'}">
+                    ${driver.route_name || 'Standby'}
+                  </span>
+                </td>
+                <td class="px-6 py-4"><span class="font-bold text-secondary text-sm">${driver.credits} pts</span></td>
+                <td class="px-6 py-4 text-right space-x-2">
+                  <button onclick="editDriver(${driver.id}, '${driver.name}', '${driver.phone}', '${driver.route_id || ''}', ${driver.credits})" class="text-primary hover:text-slate-900 text-xs font-bold">Edit</button>
+                  <button onclick="deleteDriver(${driver.id})" class="text-red-600 hover:text-red-800 text-xs font-bold">Delete</button>
+                </td>
+              </tr>
+            `;
+          });
+        });
+    }
+
+    function openDriverModal() {
+      document.getElementById('driver-modal-title').innerText = "Register New Driver";
+      document.getElementById('driver-id').value = "";
+      document.getElementById('driver-name').value = "";
+      document.getElementById('driver-phone').value = "";
+      document.getElementById('driver-password').value = "";
+      document.getElementById('driver-password').required = true;
+      document.getElementById('driver-pass-label').innerText = "Password";
+      document.getElementById('driver-route').value = "";
+      document.getElementById('driver-credits').value = 0;
+      document.getElementById('driver-credits-container').classList.add('hidden'); // hidden on add
+      document.getElementById('driver-modal').classList.remove('hidden');
+    }
+    function closeDriverModal() {
+      document.getElementById('driver-modal').classList.add('hidden');
+    }
+    function editDriver(id, name, phone, route_id, credits) {
+      document.getElementById('driver-modal-title').innerText = "Edit Driver Profile";
+      document.getElementById('driver-id').value = id;
+      document.getElementById('driver-name').value = name;
+      document.getElementById('driver-phone').value = phone;
+      document.getElementById('driver-password').value = "";
+      document.getElementById('driver-password').required = false;
+      document.getElementById('driver-pass-label').innerText = "Password (leave blank to keep unchanged)";
+      document.getElementById('driver-route').value = route_id || "";
+      document.getElementById('driver-credits').value = credits;
+      document.getElementById('driver-credits-container').classList.remove('hidden');
+      document.getElementById('driver-modal').classList.remove('hidden');
+    }
+    function saveDriver(event) {
+      event.preventDefault();
+      const id = document.getElementById('driver-id').value;
+      const name = document.getElementById('driver-name').value;
+      const phone = document.getElementById('driver-phone').value;
+      const password = document.getElementById('driver-password').value;
+      const route_id = document.getElementById('driver-route').value;
+      const credits = document.getElementById('driver-credits').value;
+
+      const url = id ? `/api/drivers/${id}` : '/api/drivers';
+      const method = id ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, password: password || undefined, route_id: route_id || null, credits: parseInt(credits) })
+      })
+      .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save driver');
+        closeDriverModal();
+        loadDrivers();
+      })
+      .catch(err => alert(err.message));
+    }
+    function deleteDriver(id) {
+      if (confirm('Are you sure you want to delete this driver profile? All performance records and rewards logs will be deleted.')) {
+        fetch(`/api/drivers/${id}`, { method: 'DELETE' })
+          .then(res => {
+            loadDrivers();
+          });
+      }
+    }
+
+    // ==========================================
+    // TIMETABLE CRUD OPERATIONS
+    // ==========================================
+    function loadTimetables() {
+      fetch('/api/timetables')
+        .then(res => res.json())
+        .then(timetables => {
+          const tableBody = document.getElementById('timetables-table-body');
+          tableBody.innerHTML = '';
+          timetables.forEach(t => {
+            const stopsLabel = t.stops.map(s => `<span class="inline-flex bg-slate-100 border border-slate-200 text-[10px] text-primary px-1.5 py-0.5 rounded-md">${s}</span>`).join(' &rarr; ');
+            
+            tableBody.innerHTML += `
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 font-semibold text-xs text-slate-500">#${t.id}</td>
+                <td class="px-6 py-4 font-bold text-primary">${t.route_name || 'Unmapped'}</td>
+                <td class="px-6 py-4 text-secondary font-semibold"><span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>${t.departure_time}</span></td>
+                <td class="px-6 py-4 text-primary font-semibold"><span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>${t.arrival_time}</span></td>
+                <td class="px-6 py-4 max-w-sm"><div class="flex flex-wrap items-center gap-1 leading-relaxed">${stopsLabel}</div></td>
+                <td class="px-6 py-4 text-right space-x-2">
+                  <button onclick="editTimetable(${t.id}, '${t.route_id}', '${t.departure_time}', '${t.arrival_time}', '${t.stops.join(', ')}')" class="text-primary hover:text-slate-900 text-xs font-bold">Edit</button>
+                  <button onclick="deleteTimetable(${t.id})" class="text-red-600 hover:text-red-800 text-xs font-bold">Delete</button>
+                </td>
+              </tr>
+            `;
+          });
+        });
+    }
+
+    function openTimetableModal() {
+      document.getElementById('timetable-modal-title').innerText = "Create Schedule Timetable";
+      document.getElementById('timetable-id').value = "";
+      document.getElementById('timetable-route').value = "";
+      document.getElementById('timetable-dep').value = "";
+      document.getElementById('timetable-arr').value = "";
+      document.getElementById('timetable-stops').value = "";
+      document.getElementById('timetable-modal').classList.remove('hidden');
+    }
+    function closeTimetableModal() {
+      document.getElementById('timetable-modal').classList.add('hidden');
+    }
+    function editTimetable(id, route_id, dep, arr, stops) {
+      document.getElementById('timetable-modal-title').innerText = "Edit Timetable Schedule";
+      document.getElementById('timetable-id').value = id;
+      document.getElementById('timetable-route').value = route_id || "";
+      document.getElementById('timetable-dep').value = dep;
+      document.getElementById('timetable-arr').value = arr;
+      document.getElementById('timetable-stops').value = stops;
+      document.getElementById('timetable-modal').classList.remove('hidden');
+    }
+    function saveTimetable(event) {
+      event.preventDefault();
+      const id = document.getElementById('timetable-id').value;
+      const route_id = document.getElementById('timetable-route').value;
+      const departure_time = document.getElementById('timetable-dep').value;
+      const arrival_time = document.getElementById('timetable-arr').value;
+      
+      // Split stops by comma and trim whitespace
+      const stopsInput = document.getElementById('timetable-stops').value;
+      const stops = stopsInput.split(',').map(s => s.trim()).filter(s => s.length > 0);
+
+      const url = id ? `/api/timetables/${id}` : '/api/timetables';
+      const method = id ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ route_id, departure_time, arrival_time, stops })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to save timetable');
+        closeTimetableModal();
+        loadTimetables();
+      })
+      .catch(err => alert(err.message));
+    }
+    function deleteTimetable(id) {
+      if (confirm('Are you sure you want to delete this schedule? Active runs on this timetable will be aborted.')) {
+        fetch(`/api/timetables/${id}`, { method: 'DELETE' })
+          .then(res => {
+            loadTimetables();
+          });
+      }
+    }
+
+    // ==========================================
+    // SYSTEM REPORTS DATA LOAD
+    // ==========================================
+    function loadReports() {
+      fetch('/api/reports/full')
+        .then(res => res.json())
+        .then(reports => {
+          // Render Driver Performance Table
+          const driverBody = document.getElementById('reports-driver-table');
+          driverBody.innerHTML = '';
+          reports.driverPerformance.forEach(d => {
+            const barColor = d.onTimeRate >= 80 ? 'bg-secondary' : (d.onTimeRate >= 50 ? 'bg-amber-500' : 'bg-red-500');
+            driverBody.innerHTML += `
+              <tr>
+                <td class="p-3 font-semibold text-primary">${d.name}</td>
+                <td class="p-3 font-bold text-slate-700">${d.credits} pts</td>
+                <td class="p-3">
+                  <div class="flex items-center gap-2">
+                    <div class="flex-grow bg-slate-100 h-2 rounded-full overflow-hidden max-w-[120px]">
+                      <div class="${barColor} h-full" style="width: ${d.onTimeRate}%"></div>
+                    </div>
+                    <span class="font-bold text-slate-700">${d.onTimeRate}%</span>
+                  </div>
+                </td>
+              </tr>
+            `;
+          });
+
+          // Render Route Efficiency Table
+          const routeBody = document.getElementById('reports-route-table');
+          routeBody.innerHTML = '';
+          reports.routeEfficiency.forEach(r => {
+            const delayColor = r.current_avg_delay > 10 ? 'text-error font-bold' : (r.current_avg_delay > 0 ? 'text-amber-600 font-bold' : 'text-secondary font-bold');
+            routeBody.innerHTML += `
+              <tr>
+                <td class="p-3 font-semibold text-primary">${r.route_name}</td>
+                <td class="p-3 font-semibold text-slate-600">${r.active_count} active</td>
+                <td class="p-3 ${delayColor}">${r.current_avg_delay} mins</td>
+              </tr>
+            `;
+          });
+
+          // Render Credit Transaction history
+          const historyBody = document.getElementById('reports-history-table');
+          historyBody.innerHTML = '';
+          reports.creditsHistory.forEach(h => {
+            const isNegative = h.points < 0;
+            const pointsClass = isNegative ? 'text-error bg-red-50 border border-red-100' : 'text-secondary bg-green-50 border border-green-100';
+            const date = new Date(h.timestamp).toLocaleString();
+            
+            historyBody.innerHTML += `
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="p-3 font-semibold text-[10px] text-slate-500">${date}</td>
+                <td class="p-3 font-semibold text-primary">${h.driver_name}</td>
+                <td class="p-3"><span class="inline-flex px-1.5 py-0.5 rounded font-bold text-xs ${pointsClass}">${isNegative ? '' : '+'}${h.points}</span></td>
+                <td class="p-3 text-on-surface-variant font-medium">${h.reason}</td>
+              </tr>
+            `;
+          });
+        });
+    }
+
+    // LOGOUT
+    function handleLogout() {
+      if (confirm('Log out from Secure Command Center?')) {
+        fetch('/api/logout', { method: 'POST' })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) window.location.href = '/index.html';
+          });
+      }
+    }
+  </script>
+</body>
+</html>
